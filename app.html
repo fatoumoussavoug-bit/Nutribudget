@@ -727,71 +727,71 @@
                      VUE : MODE VIDE-FRIGO (MES INGRÉDIENTS)
                      =============================== -->
                 <div class="app-tab-view" id="tab-view-videfrigo">
-                    <div class="recipe-view-header">
-                        <h2>🧊 Mode Vide-frigo</h2>
-                        <p>Sélectionnez les ingrédients dont vous disposez dans un espace unique « Mes ingrédients », indiquez le nombre de personnes et découvrez les recettes réalisables immédiatement, avec un substitut compatible ou avec un minimum d'achats.</p>
+                    <!-- En-tête moderne style Frigo Magic -->
+                    <div class="vf-hero-banner">
+                        <div class="vf-hero-content">
+                            <div class="vf-hero-kicker">✨ INSPIRÉ DE FRIGO MAGIC · ANTI-GASPILLAGE</div>
+                            <h2>🧊 Vide-frigo : Mes ingrédients</h2>
+                            <p>Cochez tout ce que vous avez sous la main dans un espace unique, utilisez le petit <strong>+</strong> si vous voulez préciser les quantités, puis découvrez vos recettes en 1 clic.</p>
+                        </div>
+                        <div class="vf-hero-stats">
+                            <div class="vf-hero-counter" id="videfrigo-counter-badge">
+                                <span>0</span> ingrédient(s)
+                            </div>
+                            <button type="button" class="vf-clear-btn" onclick="App.clearVideFrigoSelection()">
+                                🗑️ Tout effacer
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Espace unique : Mes ingrédients -->
-                    <div class="pantry-card">
-                        <div class="pantry-card-title">
-                            <span>🧺 Mes ingrédients</span>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                <button type="button" class="btn btn-outline" onclick="App.clearVideFrigoSelection()" style="padding:6px 14px; font-size:0.8rem; border-radius:20px;">
-                                    Tout effacer
-                                </button>
+                    <div class="vf-workspace-card">
+                        <!-- Barre de recherche moderne -->
+                        <div class="vf-search-row">
+                            <div class="ingredient-search-wrapper vf-search-wrapper">
+                                <span class="ingredient-search-icon">🔍</span>
+                                <input type="text" id="videfrigo-ingredient-search" class="ingredient-search-input vf-search-input" placeholder="Rechercher parmi tous les ingrédients (ex : œuf, tomate, poulet, riz, avocat, chocolat...)" oninput="App.handleVideFrigoSearch(this.value)">
                             </div>
                         </div>
 
-                        <!-- Recherche instantanée -->
-                        <div class="ingredient-search-wrapper">
-                            <span class="ingredient-search-icon">🔍</span>
-                            <input type="text" id="videfrigo-ingredient-search" class="ingredient-search-input" placeholder="Rechercher un ingrédient (ex : œuf, tomate, poulet, riz, avocat, chocolat...)" oninput="App.handleVideFrigoSearch(this.value)">
-                        </div>
-
                         <!-- Filtres par catégorie -->
-                        <div class="categories-filter-bar" id="videfrigo-categories-filter"></div>
+                        <div class="categories-filter-bar vf-categories-bar" id="videfrigo-categories-filter"></div>
 
-                        <!-- Grille de sélection unifiée -->
-                        <div class="ingredients-selector-grid" id="videfrigo-ingredients-grid"></div>
-
-                        <!-- Saisie facultative des quantités pour les ingrédients sélectionnés -->
-                        <div class="vf-quantities-panel" id="videfrigo-quantities-panel" style="display:none;">
-                            <div class="vf-quantities-header">
-                                <span>⚖️ Quantités disponibles <small style="font-weight:500; color:var(--text-light);">(facultatif — laissez vide si vous ne souhaitez pas peser)</small></span>
+                        <!-- Mes ingrédients sélectionnés (avec signe + / - rapide) -->
+                        <div class="vf-selected-strip" id="videfrigo-quantities-panel" style="display:none;">
+                            <div class="vf-selected-strip-header">
+                                <span>🧺 Sélectionnés dans « Mes ingrédients »</span>
+                                <small>Cliquez sur <strong>+</strong> pour augmenter la quantité (facultatif)</small>
                             </div>
                             <div class="vf-quantities-list" id="videfrigo-quantities-list"></div>
                         </div>
 
-                        <div class="pantry-actions-bar">
-                            <div class="selected-counter-badge" id="videfrigo-counter-badge">
-                                <span>0</span> ingrédient(s) dans « Mes ingrédients »
-                            </div>
+                        <!-- Liste complète de tous les ingrédients -->
+                        <div class="vf-all-ingredients-header">
+                            <span>📋 Tous les ingrédients disponibles</span>
+                            <span class="vf-all-count" id="videfrigo-visible-count"></span>
                         </div>
+                        <div class="vf-ingredients-grid" id="videfrigo-ingredients-grid"></div>
                     </div>
 
-                    <!-- Nombre de personnes & Validation -->
-                    <div class="generator-controls-bar vf-controls-bar">
-                        <div class="controls-group">
-                            <div>
-                                <span class="controls-label" style="display:block; margin-bottom:6px;">Nombre de personnes</span>
-                                <div class="vf-servings-row">
-                                    <div class="servings-selector">
-                                        <button type="button" class="servings-btn" id="vf-serv-btn-1" onclick="App.setVideFrigoServings(1)">1 pers</button>
-                                        <button type="button" class="servings-btn active" id="vf-serv-btn-2" onclick="App.setVideFrigoServings(2)">2 pers</button>
-                                        <button type="button" class="servings-btn" id="vf-serv-btn-4" onclick="App.setVideFrigoServings(4)">4 pers</button>
-                                        <button type="button" class="servings-btn" id="vf-serv-btn-6" onclick="App.setVideFrigoServings(6)">6 pers</button>
-                                    </div>
-                                    <input type="number" id="videfrigo-servings-input" class="vf-servings-custom" min="1" max="20" value="2" onchange="App.setVideFrigoServings(this.value)" aria-label="Nombre de personnes personnalisé">
+                    <!-- Barre d'action moderne : Nombre de personnes & Validation -->
+                    <div class="vf-action-dock">
+                        <div class="vf-dock-servings">
+                            <span class="controls-label">👥 Nombre de personnes</span>
+                            <div class="vf-servings-row">
+                                <div class="servings-selector">
+                                    <button type="button" class="servings-btn" id="vf-serv-btn-1" onclick="App.setVideFrigoServings(1)">1 pers</button>
+                                    <button type="button" class="servings-btn active" id="vf-serv-btn-2" onclick="App.setVideFrigoServings(2)">2 pers</button>
+                                    <button type="button" class="servings-btn" id="vf-serv-btn-4" onclick="App.setVideFrigoServings(4)">4 pers</button>
+                                    <button type="button" class="servings-btn" id="vf-serv-btn-6" onclick="App.setVideFrigoServings(6)">6 pers</button>
                                 </div>
+                                <input type="number" id="videfrigo-servings-input" class="vf-servings-custom" min="1" max="20" value="2" onchange="App.setVideFrigoServings(this.value)" aria-label="Nombre de personnes personnalisé">
                             </div>
                         </div>
 
-                        <div class="generator-action-buttons">
-                            <button type="button" class="btn btn-primary vf-validate-btn" onclick="App.runVideFrigoSearch()">
-                                ✅ Valider et trouver mes recettes
-                            </button>
-                        </div>
+                        <button type="button" class="btn btn-primary vf-validate-btn" onclick="App.runVideFrigoSearch()">
+                            ✨ Valider et trouver mes recettes
+                        </button>
                     </div>
 
                     <!-- Résultats Vide-frigo -->

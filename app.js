@@ -1894,6 +1894,7 @@ const App = (function () {
         handleVideFrigoSearch,
         toggleVideFrigoIngredient,
         updateVideFrigoQuantity,
+        adjustVideFrigoQuantity,
         clearVideFrigoSelection,
         setVideFrigoServings,
         runVideFrigoSearch
@@ -2147,8 +2148,35 @@ const App = (function () {
         renderVideFrigoIngredientsGrid();
     }
 
+    function getVideFrigoCategoryEmoji(catId) {
+        const map = {
+            cereales_feculents: "🌾",
+            legumineuses: "🫘",
+            poissons_viandes_oeufs: "🥩",
+            legumes: "🥦",
+            fruits: "🍎",
+            boissons_infusions: "🫖",
+            huiles_condiments: "🫒",
+            produits_laitiers: "🥛"
+        };
+        return map[catId] || "🧺";
+    }
+
+    function getVideFrigoStepSize(unit) {
+        return unit === "piece" ? 1 : 50;
+    }
+
+    function formatVideFrigoQtyLabel(entry) {
+        if (!entry || entry.quantity === null || entry.quantity === undefined || entry.quantity === "") {
+            return "Dispo";
+        }
+        const unitLabel = entry.unit === "piece" ? "p." : (entry.unit || "g");
+        return `${entry.quantity} ${unitLabel}`;
+    }
+
     function renderVideFrigoIngredientsGrid() {
         const grid = document.getElementById("videfrigo-ingredients-grid");
+        const countEl = document.getElementById("videfrigo-visible-count");
         if (!grid || !window.NutriData) return;
         let list = window.NutriData.SEN_INGREDIENTS || [];
 
@@ -2163,8 +2191,12 @@ const App = (function () {
             );
         }
 
+        if (countEl) {
+            countEl.textContent = `${list.length} ingrédient(s)`;
+        }
+
         if (list.length === 0) {
-            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-light);">
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--text-light);">
                 Aucun ingrédient trouvé pour « ${escapeHtml(videFrigoSearchQuery)} ».
             </div>`;
             return;
@@ -2172,11 +2204,25 @@ const App = (function () {
 
         grid.innerHTML = list.map(ing => {
             const isSelected = videFrigoInventory.has(ing.id);
+            const entry = isSelected ? videFrigoInventory.get(ing.id) : null;
+            const emoji = getVideFrigoCategoryEmoji(ing.category);
+            const qtyText = isSelected ? formatVideFrigoQtyLabel(entry) : "";
+
             return `
-                <div class="ingredient-card-item ${isSelected ? "selected" : ""}" onclick="App.toggleVideFrigoIngredient('${ing.id}')">
-                    <div class="ingredient-card-check"></div>
-                    <div class="ingredient-card-name">${escapeHtml(ing.name)}</div>
-                    <div class="ingredient-card-cat">${escapeHtml(ing.categoryLabel || "")}</div>
+                <div class="vf-ing-tile ${isSelected ? "selected" : ""}" onclick="App.toggleVideFrigoIngredient('${ing.id}')">
+                    <div class="vf-ing-top">
+                        <span class="vf-ing-emoji">${emoji}</span>
+                        <span class="vf-ing-badge">${isSelected ? "✓" : "+"}</span>
+                    </div>
+                    <div class="vf-ing-name">${escapeHtml(ing.name)}</div>
+                    <div class="vf-ing-cat">${escapeHtml(ing.categoryLabel || "")}</div>
+                    ${isSelected ? `
+                        <div class="vf-ing-stepper" onclick="event.stopPropagation()">
+                            <button type="button" class="vf-step-btn" onclick="App.adjustVideFrigoQuantity('${ing.id}', -1, event)" title="Diminuer la quantité" aria-label="Diminuer">−</button>
+                            <span class="vf-step-val">${escapeHtml(qtyText)}</span>
+                            <button type="button" class="vf-step-btn vf-step-plus" onclick="App.adjustVideFrigoQuantity('${ing.id}', 1, event)" title="Augmenter la quantité" aria-label="Augmenter">+</button>
+                        </div>
+                    ` : ""}
                 </div>
             `;
         }).join("");
@@ -2197,6 +2243,26 @@ const App = (function () {
         updateVideFrigoCounter();
     }
 
+    function adjustVideFrigoQuantity(ingId, deltaDir, event) {
+        if (event && event.stopPropagation) event.stopPropagation();
+        if (!videFrigoInventory.has(ingId)) return;
+        const entry = videFrigoInventory.get(ingId);
+        const step = getVideFrigoStepSize(entry.unit);
+        const current = (entry.quantity !== null && entry.quantity !== undefined && entry.quantity !== "") ? Number(entry.quantity) : null;
+
+        if (deltaDir > 0) {
+            entry.quantity = current === null ? (entry.unit === "piece" ? 1 : 100) : current + step;
+        } else {
+            if (current === null) return;
+            const next = current - step;
+            entry.quantity = next <= 0 ? null : next;
+        }
+        videFrigoInventory.set(ingId, entry);
+        saveVideFrigoInventory();
+        renderVideFrigoIngredientsGrid();
+        renderVideFrigoQuantitiesPanel();
+    }
+
     function updateVideFrigoQuantity(ingId, rawValue) {
         if (!videFrigoInventory.has(ingId)) return;
         const entry = videFrigoInventory.get(ingId);
@@ -2204,6 +2270,7 @@ const App = (function () {
         entry.quantity = trimmed === "" ? null : Math.max(0, Number(trimmed));
         videFrigoInventory.set(ingId, entry);
         saveVideFrigoInventory();
+        renderVideFrigoIngredientsGrid();
     }
 
     function renderVideFrigoQuantitiesPanel() {
@@ -2222,16 +2289,19 @@ const App = (function () {
         listEl.innerHTML = Array.from(videFrigoInventory.entries()).map(([ingId, entry]) => {
             const ing = allIngs.find(i => i.id === ingId);
             const name = ing ? ing.name : ingId;
-            const unitLabel = entry.unit === "piece" ? "pièce(s)" : (entry.unit || "g");
+            const emoji = getVideFrigoCategoryEmoji(ing ? ing.category : "");
+            const unitLabel = entry.unit === "piece" ? "p." : (entry.unit || "g");
             const val = entry.quantity !== null && entry.quantity !== undefined ? entry.quantity : "";
             return `
                 <div class="vf-qty-chip">
-                    <span class="vf-qty-name">${escapeHtml(name)}</span>
+                    <span class="vf-qty-name">${emoji} ${escapeHtml(name)}</span>
                     <div class="vf-qty-input-wrap">
-                        <input type="number" min="0" step="any" placeholder="Qté opt." value="${val}"
+                        <button type="button" class="vf-chip-step" onclick="App.adjustVideFrigoQuantity('${ingId}', -1, event)" title="Diminuer">−</button>
+                        <input type="number" min="0" step="any" placeholder="Dispo" value="${val}"
                             onchange="App.updateVideFrigoQuantity('${ingId}', this.value)"
                             aria-label="Quantité disponible pour ${escapeHtml(name)}">
                         <span class="vf-qty-unit">${escapeHtml(unitLabel)}</span>
+                        <button type="button" class="vf-chip-step vf-chip-plus" onclick="App.adjustVideFrigoQuantity('${ingId}', 1, event)" title="Augmenter">+</button>
                         <button type="button" class="vf-qty-remove" onclick="App.toggleVideFrigoIngredient('${ingId}')" title="Retirer">&times;</button>
                     </div>
                 </div>
@@ -2242,7 +2312,7 @@ const App = (function () {
     function updateVideFrigoCounter() {
         const badge = document.getElementById("videfrigo-counter-badge");
         if (badge) {
-            badge.innerHTML = `<span>${videFrigoInventory.size}</span> ingrédient(s) dans « Mes ingrédients »`;
+            badge.innerHTML = `<span>${videFrigoInventory.size}</span> ingrédient(s)`;
         }
     }
 
