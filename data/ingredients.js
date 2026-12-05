@@ -1536,6 +1536,140 @@ const SEN_INGREDIENTS = [
         isLocalSenegal: true,
         tags: ["sans-gluten", "substitut-sain-bouillon", "proteines"],
         description: "Condiment traditionnel fermenté naturel au goût umami puissant, vendu en boulettes au marché."
+    },
+    {
+        id: "chocolat-noir",
+        name: "Chocolat noir 70 % de cacao",
+        category: "huiles_condiments",
+        categoryLabel: "Matières Grasses & Assaisonnements",
+        servingUnit: "g",
+        per100g: {
+            calories: 598,
+            proteins: 7.8,
+            carbs: 36.0,
+            fats: 42.6,
+            fiber: 10.9
+        },
+        defaultPricePerKg: 12000,
+        marketPrice2026: 12000,
+        priceUnit: "kg",
+        priceSource: "auchan",
+        priceSourceLabel: "Auchan Sénégal",
+        sourceRef: "Auchan Sénégal (auchan.sn)",
+        purchaseFormats: [
+            { qty: 100, unit: "g", price: 1200, label: "Tablette 100g" },
+            { qty: 200, unit: "g", price: 2200, label: "Tablette 200g" }
+        ],
+        isLocalSenegal: false,
+        tags: ["sans-gluten", "antioxydants", "magnesium", "dessert"],
+        description: "Chocolat noir riche en cacao (70 % minimum), faible en sucre, vendu en tablette à Auchan Sénégal."
+    },
+    {
+        id: "cacao-poudre",
+        name: "Cacao en poudre non sucré",
+        category: "huiles_condiments",
+        categoryLabel: "Matières Grasses & Assaisonnements",
+        servingUnit: "g",
+        per100g: {
+            calories: 228,
+            proteins: 19.6,
+            carbs: 14.0,
+            fats: 13.7,
+            fiber: 33.2
+        },
+        defaultPricePerKg: 6000,
+        marketPrice2026: 6000,
+        priceUnit: "kg",
+        priceSource: "auchan",
+        priceSourceLabel: "Auchan Sénégal",
+        sourceRef: "Auchan Sénégal (auchan.sn)",
+        purchaseFormats: [
+            { qty: 250, unit: "g", price: 1500, label: "Boîte 250g" }
+        ],
+        isLocalSenegal: false,
+        tags: ["sans-gluten", "sans-sucre", "antioxydants", "fibres", "dessert"],
+        description: "Poudre de cacao pur 100 % sans sucre ajouté, vendue en boîte de 250g à Auchan Sénégal."
+    },
+    {
+        id: "noix",
+        name: "Noix (cerneaux)",
+        category: "legumineuses",
+        categoryLabel: "Légumineuses & Graines",
+        servingUnit: "g",
+        per100g: {
+            calories: 654,
+            proteins: 15.2,
+            carbs: 13.7,
+            fats: 65.2,
+            fiber: 6.7
+        },
+        defaultPricePerKg: 12000,
+        marketPrice2026: 12000,
+        priceUnit: "kg",
+        priceSource: "auchan",
+        priceSourceLabel: "Auchan Sénégal",
+        sourceRef: "Auchan Sénégal (auchan.sn)",
+        purchaseFormats: [
+            { qty: 150, unit: "g", price: 1800, label: "Sachet 150g" },
+            { qty: 250, unit: "g", price: 2800, label: "Sachet 250g" }
+        ],
+        isLocalSenegal: false,
+        tags: ["sans-gluten", "omega3", "bonnes-graisses", "proteines", "dessert"],
+        description: "Cerneaux de noix riches en oméga-3 et magnésium, vendus en sachet à Auchan Sénégal."
+    },
+    {
+        id: "flocons-avoine",
+        name: "Flocons d'avoine",
+        category: "cereales_feculents",
+        categoryLabel: "Céréales & Féculents",
+        servingUnit: "g",
+        per100g: {
+            calories: 379,
+            proteins: 13.2,
+            carbs: 67.7,
+            fats: 6.5,
+            fiber: 10.1
+        },
+        defaultPricePerKg: 2000,
+        marketPrice2026: 2000,
+        priceUnit: "kg",
+        priceSource: "auchan",
+        priceSourceLabel: "Auchan Sénégal",
+        sourceRef: "Auchan Sénégal (auchan.sn)",
+        purchaseFormats: [
+            { qty: 500, unit: "g", price: 1000, label: "Paquet 500g" },
+            { qty: 1000, unit: "g", price: 1900, label: "Paquet 1 kg" }
+        ],
+        isLocalSenegal: false,
+        tags: ["fibres", "index-glycemique-bas", "vegetarien", "dessert"],
+        description: "Flocons d'avoine complets riches en fibres solubles, vendus en paquet de 500g à Auchan Sénégal."
+    },
+    {
+        id: "miel-naturel",
+        name: "Miel naturel",
+        category: "huiles_condiments",
+        categoryLabel: "Matières Grasses & Assaisonnements",
+        servingUnit: "g",
+        per100g: {
+            calories: 304,
+            proteins: 0.3,
+            carbs: 82.4,
+            fats: 0.0,
+            fiber: 0.2
+        },
+        defaultPricePerKg: 6000,
+        marketPrice2026: 6000,
+        priceUnit: "kg",
+        priceSource: "marche_local",
+        priceSourceLabel: "Marché local",
+        sourceRef: "Marchés locaux (ANSD/CSAR 2026)",
+        purchaseFormats: [
+            { qty: 250, unit: "g", price: 1500, label: "Pot 250g" },
+            { qty: 500, unit: "g", price: 2800, label: "Bouteille 500g" }
+        ],
+        isLocalSenegal: true,
+        tags: ["sans-gluten", "sucrant-naturel", "dessert"],
+        description: "Miel pur récolté localement, utilisé en petite quantité comme alternative naturelle au sucre raffiné."
     }
 ];
 

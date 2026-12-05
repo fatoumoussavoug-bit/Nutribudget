@@ -234,6 +234,7 @@ const App = (function () {
         if (tabName === "dashboard") loadDashboard();
         if (tabName === "profile") loadProfileForm();
         if (tabName === "recipes") loadRecipesTab();
+        if (tabName === "videfrigo") loadVideFrigoTab();
         if (tabName === "planner") loadPlannerTab();
         if (tabName === "shopping") loadShoppingTab();
     }
@@ -924,9 +925,13 @@ const App = (function () {
         showToast(isNowFav ? "Recette ajoutée à vos favoris ! ⭐" : "Recette retirée des favoris.", "info");
     }
 
-    function openRecipeModal(recipeId) {
+    let activeModalFromVideFrigo = false;
+
+    function openRecipeModal(recipeId, servingsOverride = null, fromVideFrigo = false) {
         if (!window.NutriRecipes) return;
-        currentModalRecipe = window.NutriRecipes.getRecipeById(recipeId, activeServings);
+        activeModalFromVideFrigo = !!fromVideFrigo;
+        const targetServings = servingsOverride ? Math.max(1, Number(servingsOverride)) : activeServings;
+        currentModalRecipe = window.NutriRecipes.getRecipeById(recipeId, targetServings);
         if (!currentModalRecipe) {
             // Chercher dans les recettes créatives en cache
             currentModalRecipe = cachedFilteredRecipes.find(r => r.id === recipeId);
@@ -1500,7 +1505,8 @@ const App = (function () {
         let pantryCost = 0;
         let toBuyCost = 0;
         nut.items.forEach(it => {
-            if (selectedPantryIngredients.has(it.ingredientId)) {
+            const hasIng = activeModalFromVideFrigo ? videFrigoInventory.has(it.ingredientId) : selectedPantryIngredients.has(it.ingredientId);
+            if (hasIng) {
                 pantryCost += it.costFCFA;
             } else {
                 toBuyCost += it.costFCFA;
@@ -1516,7 +1522,7 @@ const App = (function () {
         const tbody = document.getElementById("modal-ingredients-tbody");
         if (tbody) {
             tbody.innerHTML = nut.items.map(it => {
-                const inPantry = selectedPantryIngredients.has(it.ingredientId);
+                const inPantry = activeModalFromVideFrigo ? videFrigoInventory.has(it.ingredientId) : selectedPantryIngredients.has(it.ingredientId);
                 const hasSubs = window.NutriAdaptation && window.NutriAdaptation.getAvailableSubstitutions(it.ingredientId).length > 0;
                 const isSubOpen = activeSubstitutionTarget === it.ingredientId;
 
@@ -1882,7 +1888,15 @@ const App = (function () {
         applyCustomPrice,
         removeCustomPrice,
         resetAllCustomPricesToAuchan,
-        toggleRecipePriceEditor
+        toggleRecipePriceEditor,
+        // Méthodes Mode Vide-frigo
+        setVideFrigoCategory,
+        handleVideFrigoSearch,
+        toggleVideFrigoIngredient,
+        updateVideFrigoQuantity,
+        clearVideFrigoSelection,
+        setVideFrigoServings,
+        runVideFrigoSearch
     };
 
     // ======================================================
@@ -2051,6 +2065,334 @@ const App = (function () {
                 }).join("");
             }
         }
+    }
+
+    // ============================================================
+    // MODE VIDE-FRIGO : MES INGRÉDIENTS & CORRESPONDANCE RECETTES
+    // ============================================================
+    let videFrigoInventory = new Map(); // Map<ingredientId, { quantity: string|number|null, unit: string }>
+    let videFrigoCategory = "all";
+    let videFrigoSearchQuery = "";
+    let videFrigoServings = 2;
+
+    function getVideFrigoStorageKey() {
+        const user = (typeof NutriProfile !== "undefined" && NutriProfile.getCurrentUser) ? NutriProfile.getCurrentUser() : null;
+        const email = user && user.email ? user.email.toLowerCase().trim() : "guest";
+        return "nutribudget_videfrigo_" + email;
+    }
+
+    function loadVideFrigoInventory() {
+        videFrigoInventory.clear();
+        try {
+            const raw = window.localStorage ? window.localStorage.getItem(getVideFrigoStorageKey()) : null;
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                parsed.forEach(item => {
+                    if (item && item.ingredientId) {
+                        videFrigoInventory.set(item.ingredientId, {
+                            quantity: item.quantity !== undefined ? item.quantity : null,
+                            unit: item.unit || "g"
+                        });
+                    }
+                });
+            }
+        } catch (e) {
+            console.error("Erreur lecture Vide-frigo localStorage", e);
+        }
+    }
+
+    function saveVideFrigoInventory() {
+        try {
+            if (!window.localStorage) return;
+            const arr = Array.from(videFrigoInventory.entries()).map(([ingredientId, val]) => ({
+                ingredientId,
+                quantity: val.quantity,
+                unit: val.unit
+            }));
+            window.localStorage.setItem(getVideFrigoStorageKey(), JSON.stringify(arr));
+        } catch (e) {
+            console.error("Erreur sauvegarde Vide-frigo localStorage", e);
+        }
+    }
+
+    function loadVideFrigoTab() {
+        loadVideFrigoInventory();
+        renderVideFrigoCategories();
+        renderVideFrigoIngredientsGrid();
+        renderVideFrigoQuantitiesPanel();
+        updateVideFrigoCounter();
+    }
+
+    function renderVideFrigoCategories() {
+        const container = document.getElementById("videfrigo-categories-filter");
+        if (!container || !window.NutriData) return;
+        const categories = window.NutriData.INGREDIENT_CATEGORIES || [];
+        container.innerHTML = categories.map(cat => `
+            <button type="button" class="category-pill ${videFrigoCategory === cat.id ? "active" : ""}"
+                onclick="App.setVideFrigoCategory('${cat.id}')">
+                ${escapeHtml(cat.label)}
+            </button>
+        `).join("");
+    }
+
+    function setVideFrigoCategory(catId) {
+        videFrigoCategory = catId || "all";
+        renderVideFrigoCategories();
+        renderVideFrigoIngredientsGrid();
+    }
+
+    function handleVideFrigoSearch(query) {
+        videFrigoSearchQuery = (query || "").toLowerCase().trim();
+        renderVideFrigoIngredientsGrid();
+    }
+
+    function renderVideFrigoIngredientsGrid() {
+        const grid = document.getElementById("videfrigo-ingredients-grid");
+        if (!grid || !window.NutriData) return;
+        let list = window.NutriData.SEN_INGREDIENTS || [];
+
+        if (videFrigoCategory !== "all") {
+            list = list.filter(i => i.category === videFrigoCategory);
+        }
+        if (videFrigoSearchQuery) {
+            list = list.filter(i =>
+                (i.name || "").toLowerCase().includes(videFrigoSearchQuery) ||
+                (i.categoryLabel || "").toLowerCase().includes(videFrigoSearchQuery) ||
+                (i.tags || []).some(t => t.toLowerCase().includes(videFrigoSearchQuery))
+            );
+        }
+
+        if (list.length === 0) {
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-light);">
+                Aucun ingrédient trouvé pour « ${escapeHtml(videFrigoSearchQuery)} ».
+            </div>`;
+            return;
+        }
+
+        grid.innerHTML = list.map(ing => {
+            const isSelected = videFrigoInventory.has(ing.id);
+            return `
+                <div class="ingredient-card-item ${isSelected ? "selected" : ""}" onclick="App.toggleVideFrigoIngredient('${ing.id}')">
+                    <div class="ingredient-card-check"></div>
+                    <div class="ingredient-card-name">${escapeHtml(ing.name)}</div>
+                    <div class="ingredient-card-cat">${escapeHtml(ing.categoryLabel || "")}</div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function toggleVideFrigoIngredient(ingId) {
+        if (!window.NutriData) return;
+        if (videFrigoInventory.has(ingId)) {
+            videFrigoInventory.delete(ingId);
+        } else {
+            const ing = (window.NutriData.SEN_INGREDIENTS || []).find(i => i.id === ingId);
+            const defaultUnit = ing ? (ing.servingUnit || (ing.priceUnit === "piece" ? "piece" : ing.priceUnit === "l" ? "ml" : "g")) : "g";
+            videFrigoInventory.set(ingId, { quantity: null, unit: defaultUnit });
+        }
+        saveVideFrigoInventory();
+        renderVideFrigoIngredientsGrid();
+        renderVideFrigoQuantitiesPanel();
+        updateVideFrigoCounter();
+    }
+
+    function updateVideFrigoQuantity(ingId, rawValue) {
+        if (!videFrigoInventory.has(ingId)) return;
+        const entry = videFrigoInventory.get(ingId);
+        const trimmed = String(rawValue || "").trim();
+        entry.quantity = trimmed === "" ? null : Math.max(0, Number(trimmed));
+        videFrigoInventory.set(ingId, entry);
+        saveVideFrigoInventory();
+    }
+
+    function renderVideFrigoQuantitiesPanel() {
+        const panel = document.getElementById("videfrigo-quantities-panel");
+        const listEl = document.getElementById("videfrigo-quantities-list");
+        if (!panel || !listEl || !window.NutriData) return;
+
+        if (videFrigoInventory.size === 0) {
+            panel.style.display = "none";
+            listEl.innerHTML = "";
+            return;
+        }
+
+        panel.style.display = "block";
+        const allIngs = window.NutriData.SEN_INGREDIENTS || [];
+        listEl.innerHTML = Array.from(videFrigoInventory.entries()).map(([ingId, entry]) => {
+            const ing = allIngs.find(i => i.id === ingId);
+            const name = ing ? ing.name : ingId;
+            const unitLabel = entry.unit === "piece" ? "pièce(s)" : (entry.unit || "g");
+            const val = entry.quantity !== null && entry.quantity !== undefined ? entry.quantity : "";
+            return `
+                <div class="vf-qty-chip">
+                    <span class="vf-qty-name">${escapeHtml(name)}</span>
+                    <div class="vf-qty-input-wrap">
+                        <input type="number" min="0" step="any" placeholder="Qté opt." value="${val}"
+                            onchange="App.updateVideFrigoQuantity('${ingId}', this.value)"
+                            aria-label="Quantité disponible pour ${escapeHtml(name)}">
+                        <span class="vf-qty-unit">${escapeHtml(unitLabel)}</span>
+                        <button type="button" class="vf-qty-remove" onclick="App.toggleVideFrigoIngredient('${ingId}')" title="Retirer">&times;</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function updateVideFrigoCounter() {
+        const badge = document.getElementById("videfrigo-counter-badge");
+        if (badge) {
+            badge.innerHTML = `<span>${videFrigoInventory.size}</span> ingrédient(s) dans « Mes ingrédients »`;
+        }
+    }
+
+    function clearVideFrigoSelection() {
+        videFrigoInventory.clear();
+        saveVideFrigoInventory();
+        renderVideFrigoIngredientsGrid();
+        renderVideFrigoQuantitiesPanel();
+        updateVideFrigoCounter();
+        const resSection = document.getElementById("videfrigo-results-section");
+        if (resSection) resSection.style.display = "none";
+        showToast("Liste « Mes ingrédients » vidée.", "info");
+    }
+
+    function setVideFrigoServings(count) {
+        const parsed = Math.max(1, Math.min(20, parseInt(count, 10) || 2));
+        videFrigoServings = parsed;
+        document.querySelectorAll("#tab-view-videfrigo .servings-btn").forEach(btn => btn.classList.remove("active"));
+        const activeBtn = document.getElementById("vf-serv-btn-" + parsed);
+        if (activeBtn) activeBtn.classList.add("active");
+        const input = document.getElementById("videfrigo-servings-input");
+        if (input) input.value = parsed;
+    }
+
+    function runVideFrigoSearch() {
+        if (videFrigoInventory.size === 0) {
+            showToast("Sélectionnez au moins un ingrédient dans « Mes ingrédients ».", "error");
+            return;
+        }
+        if (!window.NutriAdaptation || !window.NutriAdaptation.matchVideFrigoRecipes) {
+            showToast("Service Vide-frigo indisponible.", "error");
+            return;
+        }
+
+        const profile = (typeof NutriProfile !== "undefined" && NutriProfile.getProfile) ? NutriProfile.getProfile() : null;
+        let exclusions = (profile && Array.isArray(profile.exclusions)) ? [...profile.exclusions] : [];
+        if (profile && profile.customExclusions) {
+            const extra = profile.customExclusions.split(/[,;\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+            exclusions = Array.from(new Set([...exclusions, ...extra]));
+        }
+
+        const inventoryArray = Array.from(videFrigoInventory.entries()).map(([ingredientId, val]) => ({
+            ingredientId,
+            quantity: val.quantity,
+            unit: val.unit
+        }));
+
+        const results = window.NutriAdaptation.matchVideFrigoRecipes(inventoryArray, {
+            servings: videFrigoServings,
+            userExclusions: exclusions
+        });
+
+        renderVideFrigoResults(results);
+    }
+
+    function buildVideFrigoCardHtml(recipe, groupType) {
+        const vf = recipe.videFrigo || { matchedIngredients: [], substitutionsUsed: [], toBuyIngredients: [], toBuyCostFCFA: 0 };
+        const kcal = recipe.nutrition?.perServing?.calories || 0;
+        const prot = recipe.nutrition?.perServing?.proteins || 0;
+
+        let badgeHtml = "";
+        if (groupType === "realisables") {
+            badgeHtml = `<span class="recipe-match-pill match-100">✅ 100 % prêt à cuisiner</span>`;
+        } else if (groupType === "substitut") {
+            badgeHtml = `<span class="recipe-match-pill vf-pill-sub">🔄 Avec substitut compatible</span>`;
+        } else {
+            badgeHtml = `<span class="recipe-match-pill vf-pill-buy">🛒 ${vf.toBuyIngredients.length} achat(s) requis</span>`;
+        }
+
+        let detailsHtml = "";
+        if (vf.substitutionsUsed.length > 0) {
+            detailsHtml += `<div class="vf-card-detail vf-detail-sub">
+                <strong>🔄 Remplacement(s) compatible(s) :</strong>
+                <ul>${vf.substitutionsUsed.map(s => `<li><span>${escapeHtml(s.missingName)}</span> → <strong>${escapeHtml(s.substituteName)}</strong> <small>(${escapeHtml(s.reason)})</small></li>`).join("")}</ul>
+            </div>`;
+        }
+        if (vf.toBuyIngredients.length > 0) {
+            detailsHtml += `<div class="vf-card-detail vf-detail-buy">
+                <strong>🛒 À acheter (aucun substitut fiable disponible) :</strong>
+                <ul>${vf.toBuyIngredients.map(b => `<li><strong>${escapeHtml(b.name)}</strong> (${escapeHtml(b.purchaseFormatLabel)} · ${b.realCostFCFA.toLocaleString("fr-FR")} FCFA)</li>`).join("")}</ul>
+                <div class="vf-buy-total">Coût estimé des achats : <strong>${vf.toBuyCostFCFA.toLocaleString("fr-FR")} FCFA</strong></div>
+            </div>`;
+        }
+        if (groupType === "realisables") {
+            detailsHtml += `<div class="vf-card-detail vf-detail-ok">
+                <strong>✅ Tous vos ingrédients suffisent</strong> pour ${videFrigoServings} personne(s) (0 FCFA à dépenser).
+            </div>`;
+        }
+
+        return `
+            <div class="recipe-card vf-recipe-card" onclick="App.openRecipeModal('${recipe.id}', ${videFrigoServings}, true)">
+                <div class="recipe-card-banner">
+                    ${badgeHtml}
+                    <div class="recipe-card-emoji">${recipe.imageEmoji || "🍽️"}</div>
+                </div>
+                <div class="recipe-card-body">
+                    <h3 class="recipe-card-title">${escapeHtml(recipe.title)}</h3>
+                    <div class="recipe-card-meta">
+                        <span>👥 ${videFrigoServings} pers.</span>
+                        <span>⏱️ ${(recipe.prepTimeMinutes || 0) + (recipe.cookingTimeMinutes || 0)} min</span>
+                        <span>🔥 ${kcal} kcal / pers.</span>
+                        <span>💪 ${prot}g prot.</span>
+                    </div>
+                    ${detailsHtml}
+                    <div class="recipe-card-footer">
+                        <span style="font-size:0.82rem; color:var(--primary-dark); font-weight:700;">Voir la fiche complète →</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderVideFrigoResults(results) {
+        const section = document.getElementById("videfrigo-results-section");
+        const summary = document.getElementById("videfrigo-results-summary");
+        if (!section) return;
+
+        section.style.display = "block";
+
+        const rCount = results.realisables.length;
+        const sCount = results.avecSubstitut.length;
+        const bCount = results.avecAchat.length;
+
+        if (summary) {
+            summary.innerHTML = `
+                <strong>${results.totalMatching}</strong> recette(s) trouvée(s) pour <strong>${videFrigoServings} personne(s)</strong> :
+                <span class="vf-sum-tag vf-sum-ok">${rCount} réalisable(s)</span>
+                <span class="vf-sum-tag vf-sum-sub">${sCount} avec substitut</span>
+                <span class="vf-sum-tag vf-sum-buy">${bCount} avec achat(s)</span>
+            `;
+        }
+
+        const setGroup = (groupId, countId, gridId, list, type, emptyMsg) => {
+            const countEl = document.getElementById(countId);
+            const gridEl = document.getElementById(gridId);
+            const groupEl = document.getElementById(groupId);
+            if (countEl) countEl.textContent = list.length;
+            if (!gridEl || !groupEl) return;
+            if (list.length === 0) {
+                gridEl.innerHTML = `<div class="vf-empty-group">${emptyMsg}</div>`;
+            } else {
+                gridEl.innerHTML = list.map(r => buildVideFrigoCardHtml(r, type)).join("");
+            }
+        };
+
+        setGroup("vf-group-realisables", "vf-count-realisables", "vf-grid-realisables", results.realisables, "realisables", "Aucune recette 100 % complète avec uniquement vos ingrédients actuels.");
+        setGroup("vf-group-substitut", "vf-count-substitut", "vf-grid-substitut", results.avecSubstitut, "substitut", "Aucune recette supplémentaire réalisable uniquement par substitution.");
+        setGroup("vf-group-achat", "vf-count-achat", "vf-grid-achat", results.avecAchat, "achat", "Aucune autre recette correspondante.");
+
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
 })();

@@ -161,6 +161,22 @@
         "chou-blanc": [
             { id: "carotte", reason: "Apporte du croquant et du bêta-carotène", category: "vitamines" },
             { id: "diakhatou", reason: "Touche amère digestive traditionnelle", category: "terroir" }
+        ],
+        "flocons-avoine": [
+            { id: "mil-arraw", reason: "Céréale locale riche en fibres et fer", category: "terroir" }
+        ],
+        "mil-arraw": [
+            { id: "flocons-avoine", reason: "Flocons complets riches en fibres solubles", category: "sante" },
+            { id: "fonio", reason: "Céréale fine sans gluten très digeste", category: "sante" }
+        ],
+        "lait-poudre": [
+            { id: "lait-caille-kossam", reason: "Produit laitier frais local", category: "terroir" }
+        ],
+        "lait-caille-kossam": [
+            { id: "lait-poudre", reason: "Lait entier reconstitué pratique", category: "praticite" }
+        ],
+        "miel-naturel": [
+            { id: "banane-douce", reason: "Pouvoir sucrant naturel riche en potassium", category: "sante" }
         ]
     };
 
@@ -475,6 +491,217 @@
     }
 
     // ============================================================
+    // 7. MODE VIDE-FRIGO : CORRESPONDANCE & SUBSTITUTIONS FIABLES
+    // ============================================================
+    const SAVORY_ONLY_IDS = new Set([
+        "yaboye-sardinelle", "sardines-boite", "thon-naturel", "poisson-blanc", "thiof-merou",
+        "poulet-fermier", "viande-boeuf", "guedj-poisson-seche", "tomate-fraiche", "tomate-concentree",
+        "oignon-jaune", "poivron", "carotte", "chou-blanc", "courgette", "haricots-verts",
+        "concombre", "salade-verte", "gombo-frais", "diakhatou", "moringa-nebeday",
+        "feuilles-bissap-vert", "huile-palme-rouge", "niebe", "soumbala-netetou"
+    ]);
+    const SWEET_ONLY_IDS = new Set([
+        "banane-douce", "mangue-locale", "papaye", "pain-de-singe-bouye",
+        "miel-naturel", "chocolat-noir", "cacao-poudre"
+    ]);
+
+    function isIngredientExcluded(ing, exclusions) {
+        if (!ing || !exclusions || exclusions.length === 0) return false;
+        const ingTags = (ing.tags || []).map(t => t.toLowerCase());
+        const ingCat = (ing.category || "").toLowerCase();
+        const ingName = (ing.name || "").toLowerCase();
+        const ingId = (ing.id || "").toLowerCase();
+
+        return exclusions.some(ex => {
+            if (!ex) return false;
+            if (ex === "poisson" && (ingCat.includes("poisson") || ingTags.includes("poisson") || ingName.includes("poisson") || ingId.includes("yaboye") || ingId.includes("thiof") || ingId.includes("guedj") || ingId.includes("thon") || ingId.includes("sardines"))) return true;
+            if (ex === "arachides" && (ingId.includes("arachide") || ingName.includes("arachide") || ingTags.includes("arachide"))) return true;
+            if (ex === "gluten" && !ingTags.includes("sans-gluten") && (ingCat.includes("cereale") && !ingId.includes("riz") && !ingId.includes("mil") && !ingId.includes("fonio"))) return true;
+            if (ex === "oeufs" && (ingId.includes("oeuf") || ingName.includes("oeuf"))) return true;
+            if (ex === "porc" && (ingId.includes("porc") || ingName.includes("porc"))) return true;
+            if (ex === "lactose" && (ingCat.includes("lait") || ingName.includes("lait") || ingId.includes("lait") || ingId.includes("kossam"))) return true;
+            return ex.length >= 3 && (ingId.includes(ex) || ingName.includes(ex) || ingTags.some(t => t.includes(ex)) || ingCat.includes(ex));
+        });
+    }
+
+    function isSubstituteCompatibleWithRecipe(missingId, subId, recipe) {
+        if (!subId || subId === missingId) return false;
+        const isSweetRecipe = recipe.mealType === "collation" || recipe.mealType === "boisson" || (recipe.tags || []).includes("dessert");
+        if (isSweetRecipe && SAVORY_ONLY_IDS.has(subId)) return false;
+        if (!isSweetRecipe && SWEET_ONLY_IDS.has(subId)) return false;
+        // Éviter de proposer l'œuf pour remplacer l'avocat dans un dessert au chocolat
+        if (isSweetRecipe && missingId === "avocat" && subId === "oeuf-poule") return false;
+        return true;
+    }
+
+    function normalizeInventoryQty(qty, unit) {
+        if (qty === null || qty === undefined || qty === "") return null;
+        const num = Number(qty);
+        if (!Number.isFinite(num) || num <= 0) return null;
+        const u = (unit || "").toLowerCase();
+        if (u === "kg" || u === "l") return num * 1000;
+        return num;
+    }
+
+    /**
+     * Analyse les recettes du catalogue selon les ingrédients disponibles (Vide-frigo)
+     * et les classe en 3 catégories :
+     * 1. realisables : 100 % des ingrédients disponibles
+     * 2. avecSubstitut : réalisables sans achat grâce à un substitut compatible disponible
+     * 3. avecAchat : au moins un ingrédient doit être acheté
+     */
+    function matchVideFrigoRecipes(userInventory = [], options = {}) {
+        const servings = Math.max(1, Number(options.servings) || 2);
+        const exclusions = (options.userExclusions || []).map(ex => String(ex).toLowerCase().trim()).filter(Boolean);
+
+        // Construire une map { ingredientId -> { qty, unit } }
+        const inventoryMap = new Map();
+        (userInventory || []).forEach(entry => {
+            if (typeof entry === "string") {
+                inventoryMap.set(entry, { qty: null, unit: null });
+            } else if (entry && entry.ingredientId) {
+                inventoryMap.set(entry.ingredientId, {
+                    qty: normalizeInventoryQty(entry.quantity, entry.unit),
+                    unit: entry.unit || null
+                });
+            }
+        });
+
+        if (inventoryMap.size === 0 || !recipeService) {
+            return { realisables: [], avecSubstitut: [], avecAchat: [], totalMatching: 0 };
+        }
+
+        const catalog = recipeService.getAllRecipes(servings);
+        const realisables = [];
+        const avecSubstitut = [];
+        const avecAchat = [];
+
+        catalog.forEach(recipe => {
+            // Respecter les exclusions alimentaires du profil
+            const hasExcluded = (recipe.ingredients || []).some(item => isIngredientExcluded(findIngredient(item.ingredientId), exclusions));
+            if (hasExcluded) return;
+
+            const enriched = recipeService.enrichRecipeWithNutrition(recipe, servings);
+            const scaled = enriched.scaledIngredients || [];
+            const recipeIngIdSet = new Set(scaled.map(i => i.ingredientId));
+
+            const matchedIngredients = [];
+            const substitutionsUsed = [];
+            const toBuyIngredients = [];
+
+            const realShop = calculator && calculator.calculateRealShoppingCost
+                ? calculator.calculateRealShoppingCost(recipe.ingredients, servings)
+                : null;
+
+            scaled.forEach(item => {
+                const ing = findIngredient(item.ingredientId);
+                const ingName = ing ? ing.name : item.ingredientId;
+                const invEntry = inventoryMap.get(item.ingredientId);
+
+                let hasEnough = false;
+                let insufficientNote = null;
+                if (invEntry) {
+                    if (invEntry.qty === null) {
+                        hasEnough = true; // Quantité facultative non renseignée => considéré disponible
+                    } else if (invEntry.qty >= item.quantity * 0.85) {
+                        hasEnough = true;
+                    } else {
+                        insufficientNote = `Stock saisi (${invEntry.qty} ${item.unit}) < requis (${item.quantity} ${item.unit})`;
+                    }
+                }
+
+                if (hasEnough) {
+                    matchedIngredients.push({
+                        ingredientId: item.ingredientId,
+                        name: ingName,
+                        quantity: item.quantity,
+                        unit: item.unit
+                    });
+                    return;
+                }
+
+                // Chercher un substitut réellement compatible présent dans "Mes ingrédients"
+                const rules = SUBSTITUTION_RULES[item.ingredientId] || [];
+                const validSub = rules.find(rule => {
+                    if (!inventoryMap.has(rule.id)) return false;
+                    if (recipeIngIdSet.has(rule.id)) return false;
+                    const subIng = findIngredient(rule.id);
+                    if (isIngredientExcluded(subIng, exclusions)) return false;
+                    return isSubstituteCompatibleWithRecipe(item.ingredientId, rule.id, recipe);
+                });
+
+                if (validSub) {
+                    const subIng = findIngredient(validSub.id);
+                    substitutionsUsed.push({
+                        missingId: item.ingredientId,
+                        missingName: ingName,
+                        substituteId: validSub.id,
+                        substituteName: subIng ? subIng.name : validSub.id,
+                        reason: validSub.reason,
+                        quantity: item.quantity,
+                        unit: item.unit
+                    });
+                    return;
+                }
+
+                // Aucun substitut fiable disponible => doit être acheté
+                const shopItem = realShop && realShop.items
+                    ? realShop.items.find(si => si.ingredientId === item.ingredientId)
+                    : null;
+                toBuyIngredients.push({
+                    ingredientId: item.ingredientId,
+                    name: ingName,
+                    quantity: item.quantity,
+                    unit: item.unit,
+                    insufficientNote,
+                    purchaseFormatLabel: shopItem ? shopItem.purchaseFormatLabel : `${item.quantity} ${item.unit}`,
+                    priceSourceLabel: shopItem ? shopItem.priceSourceLabel : (ing ? ing.priceSourceLabel : "Marché local"),
+                    realCostFCFA: shopItem ? shopItem.realCostFCFA : 0
+                });
+            });
+
+            // Ne garder que les recettes qui contiennent au moins un ingrédient sélectionné
+            if (matchedIngredients.length === 0) return;
+
+            const toBuyCostFCFA = toBuyIngredients.reduce((acc, it) => acc + (it.realCostFCFA || 0), 0);
+            const resultItem = {
+                ...enriched,
+                videFrigo: {
+                    matchedIngredients,
+                    substitutionsUsed,
+                    toBuyIngredients,
+                    toBuyCostFCFA,
+                    matchPercent: scaled.length > 0 ? Math.round(((matchedIngredients.length + substitutionsUsed.length) / scaled.length) * 100) : 0
+                }
+            };
+
+            if (toBuyIngredients.length === 0 && substitutionsUsed.length === 0) {
+                realisables.push(resultItem);
+            } else if (toBuyIngredients.length === 0 && substitutionsUsed.length > 0) {
+                avecSubstitut.push(resultItem);
+            } else {
+                avecAchat.push(resultItem);
+            }
+        });
+
+        realisables.sort((a, b) => b.videFrigo.matchedIngredients.length - a.videFrigo.matchedIngredients.length);
+        avecSubstitut.sort((a, b) => a.videFrigo.substitutionsUsed.length - b.videFrigo.substitutionsUsed.length);
+        avecAchat.sort((a, b) => {
+            if (a.videFrigo.toBuyIngredients.length !== b.videFrigo.toBuyIngredients.length) {
+                return a.videFrigo.toBuyIngredients.length - b.videFrigo.toBuyIngredients.length;
+            }
+            return a.videFrigo.toBuyCostFCFA - b.videFrigo.toBuyCostFCFA;
+        });
+
+        return {
+            realisables,
+            avecSubstitut,
+            avecAchat,
+            totalMatching: realisables.length + avecSubstitut.length + avecAchat.length
+        };
+    }
+
+    // ============================================================
     // API PUBLIQUE DU SERVICE D'ADAPTATION
     // ============================================================
     return {
@@ -484,6 +711,7 @@
         adaptHealthyLight,
         scaleToTargetCalories,
         substituteIngredient,
-        compareRecipes
+        compareRecipes,
+        matchVideFrigoRecipes
     };
 });

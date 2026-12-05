@@ -163,6 +163,9 @@
                         <span class="sidebar-icon">🍽️</span> Recettes Healthy & IA
                         <span style="font-size:0.65rem; margin-left:auto; background:var(--primary); color:white; padding:2px 7px; border-radius:10px; font-weight:700;">Nouveau</span>
                     </button>
+                    <button class="sidebar-item" id="sidebar-videfrigo" onclick="App.showTab('videfrigo')">
+                        <span class="sidebar-icon">🧊</span> Vide-frigo
+                    </button>
                     <button class="sidebar-item" id="sidebar-planner" onclick="App.showTab('planner')">
                         <span class="sidebar-icon">📅</span> Planificateur Hebdo
                     </button>
@@ -718,6 +721,114 @@
                         </div>
                     </div>
 
+                </div>
+
+                <!-- ===============================
+                     VUE : MODE VIDE-FRIGO (MES INGRÉDIENTS)
+                     =============================== -->
+                <div class="app-tab-view" id="tab-view-videfrigo">
+                    <div class="recipe-view-header">
+                        <h2>🧊 Mode Vide-frigo</h2>
+                        <p>Sélectionnez les ingrédients dont vous disposez dans un espace unique « Mes ingrédients », indiquez le nombre de personnes et découvrez les recettes réalisables immédiatement, avec un substitut compatible ou avec un minimum d'achats.</p>
+                    </div>
+
+                    <!-- Espace unique : Mes ingrédients -->
+                    <div class="pantry-card">
+                        <div class="pantry-card-title">
+                            <span>🧺 Mes ingrédients</span>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-outline" onclick="App.clearVideFrigoSelection()" style="padding:6px 14px; font-size:0.8rem; border-radius:20px;">
+                                    Tout effacer
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Recherche instantanée -->
+                        <div class="ingredient-search-wrapper">
+                            <span class="ingredient-search-icon">🔍</span>
+                            <input type="text" id="videfrigo-ingredient-search" class="ingredient-search-input" placeholder="Rechercher un ingrédient (ex : œuf, tomate, poulet, riz, avocat, chocolat...)" oninput="App.handleVideFrigoSearch(this.value)">
+                        </div>
+
+                        <!-- Filtres par catégorie -->
+                        <div class="categories-filter-bar" id="videfrigo-categories-filter"></div>
+
+                        <!-- Grille de sélection unifiée -->
+                        <div class="ingredients-selector-grid" id="videfrigo-ingredients-grid"></div>
+
+                        <!-- Saisie facultative des quantités pour les ingrédients sélectionnés -->
+                        <div class="vf-quantities-panel" id="videfrigo-quantities-panel" style="display:none;">
+                            <div class="vf-quantities-header">
+                                <span>⚖️ Quantités disponibles <small style="font-weight:500; color:var(--text-light);">(facultatif — laissez vide si vous ne souhaitez pas peser)</small></span>
+                            </div>
+                            <div class="vf-quantities-list" id="videfrigo-quantities-list"></div>
+                        </div>
+
+                        <div class="pantry-actions-bar">
+                            <div class="selected-counter-badge" id="videfrigo-counter-badge">
+                                <span>0</span> ingrédient(s) dans « Mes ingrédients »
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nombre de personnes & Validation -->
+                    <div class="generator-controls-bar vf-controls-bar">
+                        <div class="controls-group">
+                            <div>
+                                <span class="controls-label" style="display:block; margin-bottom:6px;">Nombre de personnes</span>
+                                <div class="vf-servings-row">
+                                    <div class="servings-selector">
+                                        <button type="button" class="servings-btn" id="vf-serv-btn-1" onclick="App.setVideFrigoServings(1)">1 pers</button>
+                                        <button type="button" class="servings-btn active" id="vf-serv-btn-2" onclick="App.setVideFrigoServings(2)">2 pers</button>
+                                        <button type="button" class="servings-btn" id="vf-serv-btn-4" onclick="App.setVideFrigoServings(4)">4 pers</button>
+                                        <button type="button" class="servings-btn" id="vf-serv-btn-6" onclick="App.setVideFrigoServings(6)">6 pers</button>
+                                    </div>
+                                    <input type="number" id="videfrigo-servings-input" class="vf-servings-custom" min="1" max="20" value="2" onchange="App.setVideFrigoServings(this.value)" aria-label="Nombre de personnes personnalisé">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="generator-action-buttons">
+                            <button type="button" class="btn btn-primary vf-validate-btn" onclick="App.runVideFrigoSearch()">
+                                ✅ Valider et trouver mes recettes
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Résultats Vide-frigo -->
+                    <div id="videfrigo-results-section" style="display:none;">
+                        <div class="vf-results-summary" id="videfrigo-results-summary"></div>
+
+                        <!-- Groupe 1 : Réalisables -->
+                        <div class="vf-result-group" id="vf-group-realisables">
+                            <div class="vf-group-header vf-group-success">
+                                <h3>✅ Recettes réalisables avec vos ingrédients</h3>
+                                <span class="vf-group-count" id="vf-count-realisables">0</span>
+                            </div>
+                            <div class="recipes-grid" id="vf-grid-realisables"></div>
+                        </div>
+
+                        <!-- Groupe 2 : Réalisables avec un substitut compatible -->
+                        <div class="vf-result-group" id="vf-group-substitut">
+                            <div class="vf-group-header vf-group-sub">
+                                <h3>🔄 Recettes réalisables avec un substitut compatible</h3>
+                                <span class="vf-group-count" id="vf-count-substitut">0</span>
+                            </div>
+                            <div class="recipes-grid" id="vf-grid-substitut"></div>
+                        </div>
+
+                        <!-- Groupe 3 : Nécessitant un achat -->
+                        <div class="vf-result-group" id="vf-group-achat">
+                            <div class="vf-group-header vf-group-buy">
+                                <h3>🛒 Recettes nécessitant un achat</h3>
+                                <span class="vf-group-count" id="vf-count-achat">0</span>
+                            </div>
+                            <div class="recipes-grid" id="vf-grid-achat"></div>
+                        </div>
+
+                        <div style="font-size:0.8rem; color:#64748B; text-align:center; margin-top:20px; padding:12px; background:#F8FAFC; border-radius:var(--radius-sm); border:1px solid #E2E8F0;">
+                            📍 Prix de référence : Auchan Sénégal + Marchés locaux ANSD / CSAR, Dakar, 2026, à ajuster selon votre marché.
+                        </div>
+                    </div>
                 </div>
 
                 <!-- ===============================

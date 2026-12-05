@@ -1772,6 +1772,99 @@
                 "Retirer le papier, monter à 220°C et cuire encore 5 minutes pour dorer légèrement.",
                 "Servir directement dans le plat, avec un filet de jus de citron si disponible."
             ]
+        },
+
+        // ============================================================
+        // DESSERTS SAINS & ÉQUILIBRÉS
+        // ============================================================
+        {
+            id: "recette-mousse-chocolat-sans-sucre",
+            title: "Mousse au chocolat sans sucre",
+            cuisine: "internationale",
+            mealType: "collation",
+            prepTimeMinutes: 15,
+            cookingTimeMinutes: 5,
+            difficulty: "Facile",
+            baseServings: 4,
+            imageEmoji: "🍫",
+            description: "Une mousse au chocolat aérienne et intense, préparée sans sucre ajouté grâce au chocolat noir 70 %, au cacao non sucré et aux œufs montés en neige. Riche en antioxydants et protéines, légère et digeste.",
+            chefTip: "Utilisez des œufs bien frais à température ambiante pour monter des blancs en neige très fermes, et incorporez-les délicatement au chocolat tiédi pour ne pas les casser.",
+            tags: ["sans-gluten", "vegetarien", "sans-sucre", "dessert", "healthy", "antioxydants"],
+            ingredients: [
+                { ingredientId: "chocolat-noir", quantity: 150, unit: "g" },
+                { ingredientId: "oeuf-poule", quantity: 4, unit: "piece" },
+                { ingredientId: "cacao-poudre", quantity: 15, unit: "g" }
+            ],
+            steps: [
+                "Casser le chocolat noir en morceaux et le faire fondre doucement au bain-marie ou à feu très doux avec 2 cuillères à soupe d'eau.",
+                "Hors du feu, incorporer la poudre de cacao non sucré et laisser tiédir 5 minutes.",
+                "Séparer les blancs des jaunes d'œufs.",
+                "Incorporer les jaunes un à un dans le chocolat tiédi en mélangeant vivement.",
+                "Monter les blancs d'œufs en neige bien ferme avec une pincée de sel.",
+                "Incorporer délicatement les blancs en neige au mélange chocolaté à l'aide d'une spatule en soulevant la masse.",
+                "Répartir dans 4 verrines et placer au réfrigérateur au moins 3 heures avant de déguster."
+            ]
+        },
+        {
+            id: "recette-fondant-chocolat-avocat",
+            title: "Fondant au chocolat et à l'avocat",
+            cuisine: "internationale",
+            mealType: "collation",
+            prepTimeMinutes: 15,
+            cookingTimeMinutes: 20,
+            difficulty: "Facile",
+            baseServings: 4,
+            imageEmoji: "🥑",
+            description: "Un fondant au chocolat ultra-moelleux où le beurre est entièrement remplacé par de l'avocat mûr, riche en bonnes graisses mono-insaturées, accompagné de chocolat noir, d'œufs, de cacao et d'une touche de miel naturel.",
+            chefTip: "Choisissez un avocat bien mûr et mixez-le finement avec le miel jusqu'à obtenir une crème lisse sans aucun morceau pour une texture parfaitement fondante.",
+            tags: ["sans-gluten", "vegetarien", "bonnes-graisses", "dessert", "healthy"],
+            ingredients: [
+                { ingredientId: "chocolat-noir", quantity: 150, unit: "g" },
+                { ingredientId: "avocat", quantity: 180, unit: "g" },
+                { ingredientId: "oeuf-poule", quantity: 3, unit: "piece" },
+                { ingredientId: "cacao-poudre", quantity: 20, unit: "g" },
+                { ingredientId: "miel-naturel", quantity: 40, unit: "g" }
+            ],
+            steps: [
+                "Préchauffer le four à 180°C et chemiser un petit moule avec du papier cuisson.",
+                "Faire fondre le chocolat noir doucement au bain-marie.",
+                "Récupérer la chair de l'avocat bien mûr et la mixer avec le miel naturel jusqu'à obtenir une purée lisse et onctueuse.",
+                "Ajouter les œufs un par un dans la purée d'avocat puis verser le chocolat fondu tiédi.",
+                "Tamiser le cacao en poudre non sucré par-dessus et mélanger jusqu'à obtenir une pâte homogène.",
+                "Verser dans le moule et enfourner 18 à 20 minutes (le cœur doit rester fondant).",
+                "Laisser refroidir avant de démouler et couper en 4 parts."
+            ]
+        },
+        {
+            id: "recette-cookies-chocolat-noix",
+            title: "Cookies au chocolat et aux noix",
+            cuisine: "internationale",
+            mealType: "collation",
+            prepTimeMinutes: 15,
+            cookingTimeMinutes: 12,
+            difficulty: "Facile",
+            baseServings: 4,
+            imageEmoji: "🍪",
+            description: "Des cookies sains et croustillants à base de flocons d'avoine, banane écrasée, pépites de chocolat noir et cerneaux de noix croquants. Riches en fibres, oméga-3 et énergie durable, sans beurre ni sucre raffiné.",
+            chefTip: "Utilisez une banane bien mûre pour sucrer naturellement la pâte et donnez-lui un repos de 10 minutes avant cuisson pour que les flocons d'avoine absorbent bien l'humidité.",
+            tags: ["vegetarien", "fibres", "omega3", "dessert", "healthy", "sans-beurre"],
+            ingredients: [
+                { ingredientId: "flocons-avoine", quantity: 120, unit: "g" },
+                { ingredientId: "banane-douce", quantity: 120, unit: "g" },
+                { ingredientId: "chocolat-noir", quantity: 60, unit: "g" },
+                { ingredientId: "noix", quantity: 50, unit: "g" },
+                { ingredientId: "oeuf-poule", quantity: 1, unit: "piece" },
+                { ingredientId: "miel-naturel", quantity: 20, unit: "g" }
+            ],
+            steps: [
+                "Préchauffer le four à 180°C et recouvrir une plaque de papier cuisson.",
+                "Écraser la banane bien mûre à la fourchette dans un saladier jusqu'à obtenir une purée.",
+                "Ajouter l'œuf battu et le miel naturel, puis bien mélanger.",
+                "Incorporer les flocons d'avoine et laisser reposer 5 minutes.",
+                "Concasser grossièrement le chocolat noir en pépites et les cerneaux de noix, puis les ajouter à la pâte.",
+                "Former 8 petits tas sur la plaque et les aplatir légèrement avec le dos d'une cuillère.",
+                "Enfourner 12 minutes jusqu'à ce que les bords soient dorés, puis laisser refroidir sur une grille."
+            ]
         }
     ];
 
