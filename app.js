@@ -10,6 +10,12 @@ const App = (function () {
     let _pendingVerifyCode = null;
     let _pendingUser = null;
 
+    // État du mode Vide-frigo
+    let videFrigoInventory = new Map(); // Map<ingredientId, { quantity: string|number|null, unit: string }>
+    let videFrigoCategory = "all";
+    let videFrigoSearchQuery = "";
+    let videFrigoServings = 2;
+
     // ============================================================
     // INITIALISATION
     // ============================================================
@@ -19,6 +25,7 @@ const App = (function () {
             showApp(currentUser);
         } else {
             showAuthScreen();
+            loadVideFrigoTab();
         }
     }
 
@@ -48,8 +55,9 @@ const App = (function () {
         document.getElementById("nav-avatar").textContent = initials;
         document.getElementById("nav-username").textContent = user.name || user.email.split("@")[0];
 
-        // Charger le dashboard
+        // Charger le dashboard et pré-charger la liste des ingrédients Vide-frigo
         loadDashboard();
+        loadVideFrigoTab();
     }
 
     function switchAuthTab(tab) {
@@ -2072,10 +2080,6 @@ const App = (function () {
     // ============================================================
     // MODE VIDE-FRIGO : MES INGRÉDIENTS & CORRESPONDANCE RECETTES
     // ============================================================
-    let videFrigoInventory = new Map(); // Map<ingredientId, { quantity: string|number|null, unit: string }>
-    let videFrigoCategory = "all";
-    let videFrigoSearchQuery = "";
-    let videFrigoServings = 2;
 
     function getVideFrigoStorageKey() {
         const user = (typeof NutriProfile !== "undefined" && NutriProfile.getCurrentUser) ? NutriProfile.getCurrentUser() : null;
