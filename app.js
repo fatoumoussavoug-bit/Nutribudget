@@ -1892,6 +1892,7 @@ const App = (function () {
         // Méthodes Mode Vide-frigo
         setVideFrigoCategory,
         handleVideFrigoSearch,
+        addFromVideFrigoSearch,
         toggleVideFrigoIngredient,
         updateVideFrigoQuantity,
         adjustVideFrigoQuantity,
@@ -2117,9 +2118,105 @@ const App = (function () {
         }
     }
 
+    function getVideFrigoCustomIngsKey() {
+        const user = (typeof NutriProfile !== "undefined" && NutriProfile.getCurrentUser) ? NutriProfile.getCurrentUser() : null;
+        const email = user && user.email ? user.email.toLowerCase().trim() : "guest";
+        return "nutribudget_videfrigo_custom_" + email;
+    }
+
+    function loadVideFrigoCustomIngredients() {
+        try {
+            if (!window.localStorage || !window.NutriData || !Array.isArray(window.NutriData.SEN_INGREDIENTS)) return;
+            const raw = window.localStorage.getItem(getVideFrigoCustomIngsKey());
+            if (!raw) return;
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) return;
+            list.forEach(item => {
+                if (item && item.id && !window.NutriData.SEN_INGREDIENTS.some(i => i.id === item.id)) {
+                    window.NutriData.SEN_INGREDIENTS.push(item);
+                }
+            });
+        } catch (e) {
+            console.error("Erreur lecture ingrédients personnalisés Vide-frigo", e);
+        }
+    }
+
+    function saveVideFrigoCustomIngredient(ingObj) {
+        try {
+            if (!window.localStorage) return;
+            const raw = window.localStorage.getItem(getVideFrigoCustomIngsKey());
+            const list = raw ? JSON.parse(raw) : [];
+            if (!list.some(i => i.id === ingObj.id)) {
+                list.push(ingObj);
+                window.localStorage.setItem(getVideFrigoCustomIngsKey(), JSON.stringify(list));
+            }
+        } catch (e) {
+            console.error("Erreur sauvegarde ingrédient personnalisé Vide-frigo", e);
+        }
+    }
+
     function loadVideFrigoTab() {
+        loadVideFrigoCustomIngredients();
         loadVideFrigoInventory();
         renderVideFrigoCategories();
+        renderVideFrigoIngredientsGrid();
+        renderVideFrigoQuantitiesPanel();
+        updateVideFrigoCounter();
+    }
+
+    function addFromVideFrigoSearch() {
+        const input = document.getElementById("videfrigo-ingredient-search");
+        const raw = input ? input.value.trim() : "";
+        if (!raw) {
+            if (input) input.focus();
+            showToast("Saisissez le nom d'un ingrédient puis cliquez sur + pour l'ajouter.", "info");
+            return;
+        }
+        if (!window.NutriData || !Array.isArray(window.NutriData.SEN_INGREDIENTS)) return;
+
+        const q = raw.toLowerCase();
+        const allIngs = window.NutriData.SEN_INGREDIENTS;
+        const match = allIngs.find(i => (i.name || "").toLowerCase() === q)
+            || allIngs.find(i => (i.name || "").toLowerCase().includes(q));
+
+        if (match) {
+            if (videFrigoInventory.has(match.id)) {
+                adjustVideFrigoQuantity(match.id, 1);
+                showToast(`Quantité augmentée pour « ${match.name} ».`, "success");
+            } else {
+                const defaultUnit = match.servingUnit || (match.priceUnit === "piece" ? "piece" : match.priceUnit === "l" ? "ml" : "g");
+                videFrigoInventory.set(match.id, { quantity: null, unit: defaultUnit });
+                saveVideFrigoInventory();
+                showToast(`« ${match.name} » ajouté à Mes ingrédients.`, "success");
+            }
+        } else {
+            const slug = q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            const customId = "custom-" + (slug || Date.now());
+            const cleanName = raw.charAt(0).toUpperCase() + raw.slice(1);
+            const customIng = {
+                id: customId,
+                name: cleanName,
+                category: "legumes",
+                categoryLabel: "Ajout personnel",
+                servingUnit: "g",
+                per100g: { calories: 50, proteins: 2, carbs: 8, fats: 0.5, fiber: 2 },
+                defaultPricePerKg: 1000,
+                marketPrice2026: 1000,
+                priceUnit: "kg",
+                priceSource: "marche_local",
+                priceSourceLabel: "Marché local",
+                isCustomVideFrigo: true,
+                tags: ["ajout-personnel"]
+            };
+            allIngs.push(customIng);
+            saveVideFrigoCustomIngredient(customIng);
+            videFrigoInventory.set(customId, { quantity: null, unit: "g" });
+            saveVideFrigoInventory();
+            showToast(`Nouvel ingrédient « ${cleanName} » créé et ajouté !`, "success");
+        }
+
+        if (input) input.value = "";
+        videFrigoSearchQuery = "";
         renderVideFrigoIngredientsGrid();
         renderVideFrigoQuantitiesPanel();
         updateVideFrigoCounter();

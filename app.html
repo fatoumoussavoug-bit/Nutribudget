@@ -164,7 +164,15 @@
                         <span style="font-size:0.65rem; margin-left:auto; background:var(--primary); color:white; padding:2px 7px; border-radius:10px; font-weight:700;">Nouveau</span>
                     </button>
                     <button class="sidebar-item" id="sidebar-videfrigo" onclick="App.showTab('videfrigo')">
-                        <span class="sidebar-icon">🧊</span> Vide-frigo
+                        <span class="sidebar-icon vf-nav-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <rect x="5" y="2" width="14" height="20" rx="3.5" fill="#ECFDF5" stroke="#16A34A" stroke-width="2"/>
+                                <line x1="5" y1="9.5" x2="19" y2="9.5" stroke="#16A34A" stroke-width="1.8"/>
+                                <line x1="8.5" y1="5" x2="8.5" y2="7.5" stroke="#2ECC71" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="8.5" y1="12.5" x2="8.5" y2="16.5" stroke="#2ECC71" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        Vide-frigo
                     </button>
                     <button class="sidebar-item" id="sidebar-planner" onclick="App.showTab('planner')">
                         <span class="sidebar-icon">📅</span> Planificateur Hebdo
@@ -727,12 +735,22 @@
                      VUE : MODE VIDE-FRIGO (MES INGRÉDIENTS)
                      =============================== -->
                 <div class="app-tab-view" id="tab-view-videfrigo">
-                    <!-- En-tête moderne style Frigo Magic -->
+                    <!-- En-tête moderne Vide-frigo -->
                     <div class="vf-hero-banner">
                         <div class="vf-hero-content">
-                            <div class="vf-hero-kicker">✨ INSPIRÉ DE FRIGO MAGIC · ANTI-GASPILLAGE</div>
-                            <h2>🧊 Vide-frigo : Mes ingrédients</h2>
-                            <p>Cochez tout ce que vous avez sous la main dans un espace unique, utilisez le petit <strong>+</strong> si vous voulez préciser les quantités, puis découvrez vos recettes en 1 clic.</p>
+                            <div class="vf-hero-kicker">✨ ANTI-GASPILLAGE · CUISINE INTELLIGENTE</div>
+                            <h2 class="vf-hero-title">
+                                <span class="vf-hero-fridge-icon" aria-hidden="true">
+                                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                                        <rect x="4.5" y="2" width="15" height="20" rx="4" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.8"/>
+                                        <line x1="4.5" y1="9.5" x2="19.5" y2="9.5" stroke="#FFFFFF" stroke-width="1.6"/>
+                                        <line x1="8.5" y1="5" x2="8.5" y2="7.5" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round"/>
+                                        <line x1="8.5" y1="12.5" x2="8.5" y2="16.5" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                                Vide-frigo : Mes ingrédients
+                            </h2>
+                            <p>Cochez ou ajoutez ce que vous avez sous la main dans un espace unique « Mes ingrédients », précisez les quantités si besoin, puis découvrez vos recettes adaptées.</p>
                         </div>
                         <div class="vf-hero-stats">
                             <div class="vf-hero-counter" id="videfrigo-counter-badge">
@@ -746,12 +764,15 @@
 
                     <!-- Espace unique : Mes ingrédients -->
                     <div class="vf-workspace-card">
-                        <!-- Barre de recherche moderne -->
+                        <!-- Barre de recherche + bouton + à côté -->
                         <div class="vf-search-row">
                             <div class="ingredient-search-wrapper vf-search-wrapper">
                                 <span class="ingredient-search-icon">🔍</span>
-                                <input type="text" id="videfrigo-ingredient-search" class="ingredient-search-input vf-search-input" placeholder="Rechercher parmi tous les ingrédients (ex : œuf, tomate, poulet, riz, avocat, chocolat...)" oninput="App.handleVideFrigoSearch(this.value)">
+                                <input type="text" id="videfrigo-ingredient-search" class="ingredient-search-input vf-search-input" placeholder="Rechercher un ingrédient (ex : œuf, tomate, sorgho, dorade, avocat...)" oninput="App.handleVideFrigoSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();App.addFromVideFrigoSearch();}">
                             </div>
+                            <button type="button" class="vf-search-add-btn" id="videfrigo-search-add-btn" onclick="App.addFromVideFrigoSearch()" title="Ajouter cet ingrédient à « Mes ingrédients »" aria-label="Ajouter un ingrédient">
+                                +
+                            </button>
                         </div>
 
                         <!-- Filtres par catégorie -->

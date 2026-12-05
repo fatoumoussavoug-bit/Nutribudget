@@ -2394,7 +2394,7 @@
 }
 
 /* ============================================
-   MODE VIDE-FRIGO (STYLE FRIGO MAGIC MODERNE)
+   MODE VIDE-FRIGO (INTERFACE MODERNE)
    ============================================ */
 
 .vf-hero-banner {
@@ -2419,11 +2419,33 @@
     margin-bottom: 6px;
 }
 
-.vf-hero-content h2 {
+.vf-hero-content h2,
+.vf-hero-title {
     margin: 0 0 6px 0;
     font-size: 1.55rem;
     font-weight: 800;
     color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.vf-hero-fridge-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    flex-shrink: 0;
+}
+
+.vf-nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .vf-hero-content p {
@@ -2483,8 +2505,44 @@
     box-shadow: var(--shadow-sm);
 }
 
-.vf-search-wrapper {
+.vf-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin-bottom: 14px;
+}
+
+.vf-search-wrapper {
+    flex: 1;
+    margin-bottom: 0 !important;
+}
+
+.vf-search-add-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #2ECC71 0%, #16A34A 100%);
+    color: #FFFFFF;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+    transition: all 0.18s ease;
+}
+
+.vf-search-add-btn:hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+}
+
+.vf-search-add-btn:active {
+    transform: scale(0.97);
 }
 
 .vf-search-input {
